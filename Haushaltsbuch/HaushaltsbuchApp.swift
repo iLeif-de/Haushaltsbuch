@@ -118,7 +118,7 @@ struct HaushaltsbuchApp: App {
         }
     }
 
-    /// Die Anleitung liegt als PDF im Programm, dieselbe wie auf der Webseite.
+    /// Die Anleitung liegt als PDF im Programm, aus Docs/Anleitung Haushaltsbuch.pdf.
     private func anleitungOeffnen() {
         if let url = Bundle.main.url(forResource: "Anleitung Haushaltsbuch",
                                      withExtension: "pdf") {

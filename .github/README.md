@@ -33,6 +33,8 @@ Das Haushaltsbuch zeigt, was vom Monatsbudget übrig ist. Wiederkehrende Posten 
 
 ## Bauen
 
+Eine fertige App zum Herunterladen gibt es nicht. Das Haushaltsbuch wird selbst aus dem Quelltext gebaut.
+
 Die Xcode-Projektdatei wird aus `project.yml` erzeugt und liegt nicht im Repository.
 
 ```sh
@@ -44,15 +46,20 @@ open Haushaltsbuch.xcodeproj
 
 ```
 DEVELOPMENT_TEAM = DEINETEAMID
+HAUSHALT_KENNUNG = de.deinname.haushaltsbuch
 ```
 
+Die Kennung muss eine eigene sein, denn die vorgegebene ist schon von einem anderen Team registriert.
+
 Ohne diese Datei baut und läuft das Programm trotzdem, nur ohne Kurzbefehle.
+
+**Installieren:** `./bauen.sh` ausführen und `dist/Haushaltsbuch.app` in den Ordner Programme ziehen. Das Skript verlangt die Signierung mit einem Entwicklerteam wie oben beschrieben.
 
 **Weitere Befehle** im Projektordner:
 
 | Befehl | Wirkung |
 |---|---|
-| `./bauen.sh` | Prüfungen ausführen und die fertige App samt Zip in `dist` bauen |
+| `./bauen.sh` | Prüfungen ausführen und die App in `dist` bauen |
 | `./demo.sh` | eine Demodatenbank anlegen und das Programm damit öffnen; die echte Datenbank bleibt unberührt |
 | `xcodebuild test -project Haushaltsbuch.xcodeproj -scheme Haushaltsbuch` | nur die Prüfungen |
 
@@ -74,6 +81,8 @@ Ohne diese Datei baut und läuft das Programm trotzdem, nur ohne Kurzbefehle.
 | `Demodaten` | Werkzeug für die Demodatenbank |
 | `Bildprobe`, `Tastentest` | kleine Entwicklungswerkzeuge |
 | `Docs/Anleitung Haushaltsbuch.pdf` | die Anleitung, die das Programm im Menü Hilfe zeigt |
+| `Docs/spec.md` | was das Programm tut, aus Sicht der Nutzer |
+| `Docs/kurzbefehle.md` | Kurzbefehle, Siri und Buchungen vom iPhone, mit Dateiformat |
 
 ## Lizenz
 

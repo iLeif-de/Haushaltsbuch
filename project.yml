@@ -27,7 +27,7 @@ settings:
     # Pfad geöffnet, das braucht so keine Berechtigung und keinen bezahlten
     # Entwicklerzugang. Mit Sandbox wäre der Pfad gesperrt.
     # Nur Apple Silicon (2026-10-05). Ein Bau für Intel wird nicht mehr gebraucht,
-    # er machte die Zip größer und dauerte länger. Gilt für alle Ziele und
+    # er machte die App größer und dauerte länger. Gilt für alle Ziele und
     # Konfigurationen, Release baute sonst für beide.
     ARCHS: arm64
     ENABLE_APP_SANDBOX: "NO"
@@ -47,8 +47,7 @@ targets:
       # Die Aktionen für Kurzbefehle, Spotlight und Siri, nur hier und nicht in
       # der Bildprobe, siehe Kurzbefehle.swift
       - path: Kurzbefehle
-      # Die Anleitung für das Menü Hilfe. Dieselbe Datei liegt für die Webseite
-      # im Begleitordner unter web/assets, bei Änderungen beide abgleichen.
+      # Die Anleitung für das Menü Hilfe
       - path: "Docs/Anleitung Haushaltsbuch.pdf"
         buildPhase: resources
     settings:
@@ -57,20 +56,21 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.finance
         INFOPLIST_KEY_NSMainStoryboardFile: ""
         # Das Symbol kommt aus Haushaltsbuch/Assets.xcassets, erzeugt aus
-        # ../Haushalt.icns, also dasselbe wie beim Programm in Python.
+        # demselben Symbol wie beim Programm in Python.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: "YES"
         # Das Programm heißt Haushaltsbuch, als Datei, in About Box, Menüleiste
         # und Fenstertitel, mit eigener Kennung (2026-09-26). Fassung 1.2 in
         # Python hieß Haushalt.app mit de.leifjp.haushalt, sie wird nicht
-        # ersetzt, sondern gelöscht, das sagt der Newsletter.
+        # ersetzt, sondern gelöscht.
         PRODUCT_NAME: Haushaltsbuch
         INFOPLIST_KEY_CFBundleDisplayName: Haushaltsbuch
-        # Es gibt nur einen Bau, der weitergegeben wird, Debug wie Release mit
-        # derselben Kennung und denselben Orten (2026-09-26). Eine eigene
-        # Kennung und eigene Orte für den Entwicklungsbau sind verworfen,
-        # siehe CLAUDE.md.
-        PRODUCT_BUNDLE_IDENTIFIER: de.leifjp.haushaltsbuch
+        # Debug und Release bauen mit derselben Kennung und denselben Orten
+        # (2026-09-26). Eine eigene Kennung und eigene Orte für den
+        # Entwicklungsbau sind verworfen. Die Kennung kommt aus
+        # Config/Signing.xcconfig, damit sie beim Bau mit eigenem Team
+        # überschrieben werden kann (2026-11-23).
+        PRODUCT_BUNDLE_IDENTIFIER: $(HAUSHALT_KENNUNG)
         # Die Team ID kommt aus Config/Signing.xcconfig, siehe dort.
         # Signiert mit dem kostenlosen Personal Team statt ad hoc, seit dem
         # Versuch zu Fassung 2.1 (2026-09-27). Ohne Team ID liefert das System

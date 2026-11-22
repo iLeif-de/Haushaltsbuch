@@ -1,8 +1,8 @@
 #!/bin/zsh
-# Baut Haushaltsbuch.app, Fassung 2.1, aus dem Programm in Swift. Aufruf im
-# Projektordner mit ./bauen.sh. Das Ergebnis liegt danach in dist, als
-# Haushaltsbuch.app und als Haushaltsbuch.zip für die Webseite. Nach web/assets im Begleitordner kopiert wird nicht von
-# selbst, das Veröffentlichen bleibt ein eigener Schritt.
+# Baut Haushaltsbuch.app, Fassung 2.1, aus dem Quelltext. Aufruf im
+# Projektordner mit ./bauen.sh. Das Ergebnis liegt danach in dist als
+# Haushaltsbuch.app. Eine fertige App zum Herunterladen gibt es nicht, das
+# Programm wird selbst gebaut.
 set -e
 cd "$(dirname "$0")"
 
@@ -11,8 +11,8 @@ FASSUNG="2.1.0"
 # sie, um eine ersetzte App als neu zu erkennen, und zeigt sie in der About Box
 # hinter der Fassung. Zeitstempel statt Zähler, wie beim Programm in Python.
 BUILD="$(date +%Y%m%d.%H%M)"
-# Gut hundert Megabyte Zwischenstand, die haben im Projektordner in iCloud
-# nichts zu suchen
+# Gut hundert Megabyte Zwischenstand, die haben im Projektordner nichts zu
+# suchen
 BAU=/tmp/haushalt-release
 
 echo "Projekt erzeugen"
@@ -38,9 +38,7 @@ if ! codesign -dv dist/Haushaltsbuch.app 2>&1 | grep -q "^TeamIdentifier=[A-Z0-9
   echo "Die App trägt keine Team ID. Ist die Apple ID in Xcode unter Accounts angemeldet?" >&2
   exit 1
 fi
-# ditto packt wie der Finder, mit Rechten und Symbol und ohne ._ Dateien
-ditto -c -k --keepParent dist/Haushaltsbuch.app dist/Haushaltsbuch.zip
 
 echo
-echo "Fertig, dist/Haushaltsbuch.app und Haushaltsbuch.zip, Fassung $FASSUNG, Build $BUILD"
-echo "Zum Benutzen nach /Applications ziehen und Haushalt.app, Fassung 1.2, löschen."
+echo "Fertig, dist/Haushaltsbuch.app, Fassung $FASSUNG, Build $BUILD"
+echo "Zum Benutzen in den Ordner Programme ziehen."

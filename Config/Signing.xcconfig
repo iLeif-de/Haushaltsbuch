@@ -5,10 +5,15 @@
 // ignoriert) mit dem Inhalt:
 //
 //     DEVELOPMENT_TEAM = DEINETEAMID
+//     HAUSHALT_KENNUNG = de.deinname.haushaltsbuch
+//
+// Die zweite Zeile braucht, wer mit einem eigenen Team baut. Eine Kennung kann
+// nur ein Team registrieren, die vorgegebene ist schon vergeben.
 //
 // Ohne Team ID baut das Programm trotzdem, nur liefert macOS dann keine
 // Aktionen für Kurzbefehle und Spotlight aus.
 
 DEVELOPMENT_TEAM =
+HAUSHALT_KENNUNG = de.leifjp.haushaltsbuch
 
 #include? "Signing.local.xcconfig"
