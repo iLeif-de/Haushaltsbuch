@@ -46,12 +46,14 @@ open Haushaltsbuch.xcodeproj
 
 ```
 DEVELOPMENT_TEAM = DEINETEAMID
+CODE_SIGN_IDENTITY = Apple Development
+CODE_SIGNING_REQUIRED = YES
 HAUSHALT_KENNUNG = de.deinname.haushaltsbuch
 ```
 
 Die Kennung muss eine eigene sein, denn die vorgegebene ist schon von einem anderen Team registriert.
 
-Ohne diese Datei baut und läuft das Programm trotzdem, nur ohne Kurzbefehle.
+Ohne diese Datei baut und läuft das Programm trotzdem, ad hoc signiert und nur ohne Kurzbefehle, Siri und Spotlight.
 
 **Installieren:** `./bauen.sh` ausführen und `dist/Haushaltsbuch.app` in den Ordner Programme ziehen. Das Skript verlangt die Signierung mit einem Entwicklerteam wie oben beschrieben.
 

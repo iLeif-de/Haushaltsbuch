@@ -5,15 +5,19 @@
 // ignoriert) mit dem Inhalt:
 //
 //     DEVELOPMENT_TEAM = DEINETEAMID
+//     CODE_SIGN_IDENTITY = Apple Development
+//     CODE_SIGNING_REQUIRED = YES
 //     HAUSHALT_KENNUNG = de.deinname.haushaltsbuch
 //
-// Die zweite Zeile braucht, wer mit einem eigenen Team baut. Eine Kennung kann
+// Die letzte Zeile braucht, wer mit einem eigenen Team baut. Eine Kennung kann
 // nur ein Team registrieren, die vorgegebene ist schon vergeben.
 //
-// Ohne Team ID baut das Programm trotzdem, nur liefert macOS dann keine
-// Aktionen für Kurzbefehle und Spotlight aus.
+// Ohne diese Datei baut das Programm ad hoc signiert, nur für diesen Mac. Es
+// läuft, aber macOS liefert dann keine Aktionen für Kurzbefehle und Spotlight aus.
 
 DEVELOPMENT_TEAM =
+CODE_SIGN_IDENTITY = -
+CODE_SIGNING_REQUIRED = NO
 HAUSHALT_KENNUNG = de.leifjp.haushaltsbuch
 
 #include? "Signing.local.xcconfig"

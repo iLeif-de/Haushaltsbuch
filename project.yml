@@ -71,14 +71,14 @@ targets:
         # Config/Signing.xcconfig, damit sie beim Bau mit eigenem Team
         # überschrieben werden kann (2026-11-23).
         PRODUCT_BUNDLE_IDENTIFIER: $(HAUSHALT_KENNUNG)
-        # Die Team ID kommt aus Config/Signing.xcconfig, siehe dort.
-        # Signiert mit dem kostenlosen Personal Team statt ad hoc, seit dem
-        # Versuch zu Fassung 2.1 (2026-09-27). Ohne Team ID liefert das System
-        # keine Aktion für Kurzbefehle und Spotlight an das Programm aus, linkd
-        # bricht die Verbindung ab. Die übrigen Ziele bleiben ad hoc.
+        # Team ID und Signieridentität kommen aus Config/Signing.xcconfig, siehe
+        # dort, und dürfen darum hier nicht stehen (sie gingen vor). Mit dem
+        # kostenlosen Personal Team statt ad hoc signiert, seit dem Versuch zu
+        # Fassung 2.1 (2026-09-27). Ohne Team ID liefert das System keine Aktion
+        # für Kurzbefehle und Spotlight an das Programm aus, linkd bricht die
+        # Verbindung ab. Ohne lokale Datei baut es ad hoc (2026-12-15), damit
+        # ein frischer Klon ohne Team baut. Die übrigen Ziele bleiben ad hoc.
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_IDENTITY: "Apple Development"
-        CODE_SIGNING_REQUIRED: "YES"
     scheme:
       testTargets:
         - HaushaltsbuchTests
