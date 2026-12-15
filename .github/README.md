@@ -84,6 +84,12 @@ Ohne diese Datei baut und läuft das Programm trotzdem, nur ohne Kurzbefehle.
 | `Docs/spec.md` | was das Programm tut, aus Sicht der Nutzer |
 | `Docs/kurzbefehle.md` | Kurzbefehle, Siri und Buchungen vom iPhone, mit Dateiformat |
 
+## Ohne Gewähr, ohne Support
+
+Das Haushaltsbuch ist ein privates Hobbyprojekt, entstanden in meiner Freizeit. Es wird so bereitgestellt, wie es ist, ohne Gewähr und ohne Support: Ich sage weder Fehlerfreiheit noch Weiterentwicklung zu, und auch keine Antworten auf Fehlermeldungen oder Fragen. Die Nutzung erfolgt auf eigene Gefahr; sichere vorher deine Daten.
+
+*English:* Private hobby project, no warranty and no support. Use at your own risk.
+
 ## Lizenz
 
 Das Haushaltsbuch steht unter der [MIT-Lizenz](../LICENSE).
