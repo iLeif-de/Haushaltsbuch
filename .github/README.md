@@ -42,7 +42,7 @@ xcodegen generate
 open Haushaltsbuch.xcodeproj
 ```
 
-**Signierung:** Damit macOS die Aktionen für Kurzbefehle und Spotlight anbietet, muss die App mit einem Entwicklerteam signiert sein. Ein kostenloses Personal Team reicht. Lege dafür `Config/Signing.local.xcconfig` an (wird von Git ignoriert):
+**Signierung:** Damit macOS die Aktionen für Kurzbefehle, Siri und Spotlight anbietet, muss die App mit einem Entwicklerteam signiert sein. Ein kostenloses Personal Team reicht; die App läuft damit auch nach 7 Tagen weiter, ein kostenpflichtiger Account ist nicht nötig. Lege dafür `Config/Signing.local.xcconfig` an (wird von Git ignoriert):
 
 ```
 DEVELOPMENT_TEAM = DEINETEAMID
