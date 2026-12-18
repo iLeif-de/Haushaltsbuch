@@ -95,7 +95,8 @@ kategorien.json, zeigt sie zur Auswahl und fragt nach Betrag und Notiz.
 
 Umgekehrt kann ein Kurzbefehl auf dem iPhone **Was bleibt** anzeigen oder
 vorlesen, aus stand.json. Das ist der Stand vom letzten Mal, als das Programm
-auf dem Mac lief.
+auf dem Mac lief. Läuft es über Nacht, frischt es den Stand beim Tageswechsel
+auf, am Monatsersten steht dort also schon der neue Monat.
 
 ### Die Kurzbefehle zum Nachbauen
 
@@ -255,6 +256,11 @@ geprüft in `EingangTests.swift`.
 - **Die Auskunft.** `Eingang.auskunft` schreibt kategorien.json und
   stand.json nach jedem Laden des Speichers, aber nur, wenn sich ihr Inhalt
   geändert hat.
+- **Der neue Tag.** Das Programm rechnet mit dem Tag, an dem es gestartet
+  wurde. Jede Minute und beim Wechsel zum Programm prüft `Speicher.tagPruefen`,
+  ob ein neuer Tag begonnen hat, rückt dann Kern und laufenden Monat weiter,
+  schreibt beim Monatswechsel die Monatssicherung und lädt neu. Ohne das blieb
+  stand.json bis zum nächsten Start beim Starttag stehen.
 
 ### Wo was steht
 
@@ -263,7 +269,7 @@ geprüft in `EingangTests.swift`.
 | `Kurzbefehle/Kurzbefehle.swift` | Aktionen, Auswahllisten, Monatsstand, Siri Sätze |
 | `Haushaltsbuch/Kern/Eingang.swift` | Lesen, Buchen, Satz, Auskunft |
 | `Haushaltsbuch/Eingangswaechter.swift` | Beobachten des Ordners |
-| `Haushaltsbuch/Speicher.swift` | `eingangLesen`, Hinweis für die Übersicht |
+| `Haushaltsbuch/Speicher.swift` | `eingangLesen`, `tagPruefen`, Hinweis für die Übersicht |
 | `Haushaltsbuch/HaushaltsbuchApp.swift` | Speicher für die Aktionen, Minute und Wechsel zum Programm |
 | `HaushaltsbuchTests/EingangTests.swift` | Prüfungen zum Eingang |
 | `project.yml` | Signatur mit Team ID, macOS 26 |

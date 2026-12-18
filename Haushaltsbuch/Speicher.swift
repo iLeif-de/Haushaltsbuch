@@ -55,11 +55,13 @@ final class Speicher {
 
     /// Der heutige Monat, unabhängig davon, welcher gerade angezeigt wird.
     /// Beenden und Löschen rechnen damit, nicht mit dem angezeigten, genau wie
-    /// ui/posten.py es tut.
-    let heuteMonat: String
+    /// ui/posten.py es tut. Wandert mit, wenn das Programm über Mitternacht
+    /// läuft, siehe tagPruefen.
+    private(set) var heuteMonat: String
 
-    /// Der Tag, an dem das Programm gestartet wurde, für Kern und Sicherung.
-    private let starttag: Date
+    /// Der Tag, mit dem Kern und Sicherung rechnen. Das Programm setzt ihn beim
+    /// Start und rückt ihn in tagPruefen weiter, wenn ein neuer Tag beginnt.
+    private var starttag: Date
 
     /// Gibt es am neuen Ort noch keine Datenbank, aber am alten eine von
     /// Fassung 1.2? Dann ist nichts geöffnet, und das Fenster fragt erst, ob
@@ -206,6 +208,30 @@ final class Speicher {
     }
 
     func eingangHinweisVergessen() { eingangHinweis = nil }
+
+    /// Rückt auf den neuen Tag weiter, wenn das Programm über Mitternacht
+    /// läuft, und liest alles neu. Sonst rechnete es bis zum nächsten Start mit
+    /// dem Starttag, und stand.json für das iPhone zeigte am Ersten noch den
+    /// alten Monat (2026-12-18). Gerufen jede Minute und beim Wechsel zum
+    /// Programm, an einem gewöhnlichen Tag geschieht nichts.
+    func tagPruefen(jetzt: Date = Date()) {
+        guard let db, !Calendar.current.isDate(jetzt, inSameDayAs: starttag) else { return }
+        starttag = jetzt
+        let alterMonat = heuteMonat
+        heuteMonat = Datumsformat.monat(jetzt)
+        kern = Kern(db: db, heute: jetzt)
+        if heuteMonat != alterMonat, schreibbar {
+            // Die Monatssicherung, die sonst erst der nächste Start schriebe
+            _ = try? Sicherungen.monatlich(db, heute: jetzt, ordner: Pfade.sicherungen(fuer: pfad))
+        }
+        // Wer den laufenden Monat ansah, sieht danach den neuen, wie nach
+        // einem Neustart. Das Setzen liest schon neu.
+        if monat == alterMonat, heuteMonat != alterMonat {
+            monat = heuteMonat
+        } else {
+            laden()
+        }
+    }
 
     /// Eine Buchung aus der Schnelleingabe, genau wie Haushalt.buchen.
     @discardableResult

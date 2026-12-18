@@ -48,13 +48,21 @@ struct HaushaltsbuchApp: App {
         NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { _ in
-            MainActor.assumeIsolated { speicher.eingangLesen() }
+            MainActor.assumeIsolated {
+                speicher.tagPruefen()
+                speicher.eingangLesen()
+            }
         }
         // Und einmal pro Minute, auch im Hintergrund. Wer das Programm offen
         // lässt, sieht eine Buchung vom iPhone sonst erst beim Hineinklicken.
         // Mehr als ein Blick in den Ordner ist es nicht, solange nichts liegt.
+        // Dabei rückt das Programm nach Mitternacht auf den neuen Tag, damit
+        // stand.json für das iPhone nicht beim Starttag stehen bleibt.
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
-            MainActor.assumeIsolated { speicher.eingangLesen() }
+            MainActor.assumeIsolated {
+                speicher.tagPruefen()
+                speicher.eingangLesen()
+            }
         }
         _eingerichtet = State(initialValue: speicher.eingerichtet)
     }
