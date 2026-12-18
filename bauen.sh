@@ -1,12 +1,12 @@
 #!/bin/zsh
-# Baut Haushaltsbuch.app, Fassung 2.1.1, aus dem Quelltext. Aufruf im
+# Baut Haushaltsbuch.app, Fassung 2.1.2, aus dem Quelltext. Aufruf im
 # Projektordner mit ./bauen.sh. Das Ergebnis liegt danach in dist als
 # Haushaltsbuch.app. Eine fertige App zum Herunterladen gibt es nicht, das
 # Programm wird selbst gebaut.
 set -e
 cd "$(dirname "$0")"
 
-FASSUNG="2.1.1"
+FASSUNG="2.1.2"
 # Die Buildnummer unterscheidet einzelne Bauten derselben Fassung. macOS nutzt
 # sie, um eine ersetzte App als neu zu erkennen, und zeigt sie in der About Box
 # hinter der Fassung. Zeitstempel statt Zähler, wie beim Programm in Python.
