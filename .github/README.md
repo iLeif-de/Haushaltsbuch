@@ -19,6 +19,7 @@ Das Haushaltsbuch zeigt, was vom Monatsbudget übrig ist. Wiederkehrende Posten 
 
 - **Die große Zahl:** Einnahmen minus feste Ausgaben minus Rücklagen minus das, was diesen Monat schon ausgegeben wurde.
 - **Feste Posten**, einmal angelegt, werden jeden Monat von selbst gebucht. Betragsänderungen gelten ab einem gewählten Monat.
+- **Einrichten an jedem Tag:** Das Budget beginnt mit der ersten Einnahme. Bis dahin zeigt das Programm nur den Kontostand, was vorher noch abgeht, mindert nur ihn.
 - **Töpfe** für seltene Ausgaben wie Versicherungen, Urlaub oder Anschaffungen. Das Programm legt monatlich anteilig zurück.
 - **Auswertung** über zwölf Monate, nach festen und variablen Ausgaben und nach Kategorien, mit Vergleich zum Vormonat.
 - **Außerplanmäßige Ausgaben**, die den Kontostand senken, aber das Monatsbudget nicht treffen.
