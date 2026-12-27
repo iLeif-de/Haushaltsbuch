@@ -335,6 +335,42 @@ final class KernTests: XCTestCase {
         XCTAssertFalse(h2.alleBuchungen().contains { $0.art == "korrektur" })
     }
 
+    /// Wer erst am 25. einrichtet, hat Miete und Gehalt dieses Monats schon im
+    /// Kontostand. Monatliche Posten aus dem Assistenten beginnen deshalb erst
+    /// dann, wenn ihr Tag nicht vor dem Datum des Kontostands liegt; der Tag
+    /// selbst zählt mit, wie beim Startsaldo (2026-12-27).
+    func testErsterMonatAbKontostand() throws {
+        XCTAssertEqual(Monat.ersterMonat(tag: 2, ab: "2026-12-25"), "2027-01")
+        XCTAssertEqual(Monat.ersterMonat(tag: 25, ab: "2026-12-25"), "2026-12")
+        XCTAssertEqual(Monat.ersterMonat(tag: 30, ab: "2026-12-25"), "2026-12")
+        // Der Stand vom Vormonatsende, wie vorgeschlagen: alles ab dem nächsten Monat
+        XCTAssertEqual(Monat.ersterMonat(tag: 1, ab: "2026-11-30"), "2026-12")
+        XCTAssertEqual(Monat.ersterMonat(tag: 30, ab: "2026-11-30"), "2026-11")
+        // Tag 31 im Februar heißt der letzte Tag, er liegt nicht vor dem 28.
+        XCTAssertEqual(Monat.ersterMonat(tag: 31, ab: "2027-02-28"), "2027-02")
+        XCTAssertEqual(Monat.ersterMonat(tag: 27, ab: "2027-02-28"), "2027-03")
+
+        // Im Dezember gebucht wird danach nur, was ab dem 25. fällig ist
+        let h = try frisch("2026-12-27")
+        try h.posten("Miete", -99000, 2, Monat.ersterMonat(tag: 2, ab: "2026-12-25"), "Miete")
+        try h.posten("Strom", -2900, 30, Monat.ersterMonat(tag: 30, ab: "2026-12-25"), "Energie")
+        try h.fortschreiben("2026-12")
+        try h.fortschreiben("2027-01")
+        XCTAssertEqual(h.buchungen("2026-12").map(\.betragCent), [-2900])
+        XCTAssertEqual(h.buchungen("2027-01").map(\.betragCent).sorted(), [-99000, -2900])
+    }
+
+    /// Ein Monat ist JJJJ-MM mit Ziffern und einem Monat von 01 bis 12.
+    func testMonatGueltig() {
+        XCTAssertTrue(Monat.gueltig("2027-01"))
+        XCTAssertTrue(Monat.gueltig(" 2026-12 "))
+        XCTAssertFalse(Monat.gueltig("2026-13"))
+        XCTAssertFalse(Monat.gueltig("2026-00"))
+        XCTAssertFalse(Monat.gueltig("12.2026"))
+        XCTAssertFalse(Monat.gueltig("2026-1x"))
+        XCTAssertFalse(Monat.gueltig("2026-1"))
+    }
+
     // MARK: - Warnung
 
     /// Orange, wenn das Budget schneller weg ist als der Monat, mit einem

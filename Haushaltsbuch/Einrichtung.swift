@@ -276,15 +276,21 @@ struct Einrichtungsansicht: View {
                     .focusable()
                     .focused($fokus, equals: .feld(0, 1))
             }
-            Hilfetext("Den Wert kannst du später in den Einstellungen jederzeit korrigieren.")
+            Hilfetext("Richtest du erst später im Monat ein, nimm den Stand von heute. Ab dem "
+                      + "Datum des Kontostands rechnet das Programm: Einnahmen und Ausgaben, deren "
+                      + "Tag in diesem Monat davor liegt, stecken schon im Kontostand und werden "
+                      + "erst ab dem nächsten Monat gebucht.")
+            Hilfetext("Den Wert kannst du später in den Einstellungen jederzeit korrigieren. "
+                      + "Stimmt er nicht ganz, etwa weil noch Geld auf einem anderen Konto liegt, "
+                      + "gleichst du das mit einer Buchung aus.")
         }
     }
 
     private var schrittEinnahmen: some View {
         VStack(alignment: .leading, spacing: 16) {
             Hilfetext("Hier trägst du Einnahmen ein, die **jeden Monat** kommen, meist das "
-                      + "Gehalt. Das Programm bucht sie ab diesem Monat an dem angegebenen Tag "
-                      + "automatisch.")
+                      + "Gehalt. Das Programm bucht sie ab dem Datum des Kontostands an dem "
+                      + "angegebenen Tag automatisch.")
             VStack(spacing: 8) {
                 ForEach(Array(daten.einnahmen.enumerated()), id: \.element.id) { i, _ in
                     Eintragskasten {

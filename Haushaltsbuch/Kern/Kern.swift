@@ -32,10 +32,27 @@ enum Monat {
         return (j2 - j1) * 12 + (m2 - m1)
     }
 
-    /// Sieht das nach JJJJ-MM aus? Mehr prüft auch die Fassung in Python nicht.
+    /// Ist das ein Monat als JJJJ-MM, mit Ziffern und Monat 01 bis 12? Früher
+    /// zählten nur Länge und Strich, wie in Python, dann ging auch 2026-13
+    /// durch (2026-12-27).
     static func gueltig(_ monat: String) -> Bool {
         let sauber = monat.trimmingCharacters(in: .whitespaces)
-        return sauber.count == 7 && Array(sauber)[4] == "-"
+        let zeichen = Array(sauber)
+        guard zeichen.count == 7, zeichen[4] == "-",
+              zeichen.enumerated().allSatisfy({ $0.offset == 4 || $0.element.isASCII && $0.element.isNumber }),
+              let mon = Int(String(zeichen[5...6])) else { return false }
+        return (1...12).contains(mon)
+    }
+
+    /// Der erste Monat, in dem ein monatlicher Posten mit diesem Tag gebucht
+    /// wird, wenn ab `datum` (JJJJ-MM-TT) gerechnet wird. Liegt sein Tag im
+    /// Monat von `datum` davor, steckt die Zahlung schon im Kontostand, und er
+    /// beginnt erst im nächsten Monat. Der Tag selbst zählt mit, wie beim
+    /// Startsaldo (2026-12-27).
+    static func ersterMonat(tag: Int, ab datum: String) -> String {
+        let monat = String(datum.prefix(7))
+        guard let ab = Int(datum.suffix(2)) else { return monat }
+        return min(tag, tage(monat)) >= ab ? monat : plus(monat, 1)
     }
 
     static func tage(_ monat: String) -> Int {

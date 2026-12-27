@@ -129,6 +129,16 @@ final class Einrichtungsdaten {
                                      datum: Datumsformat.iso.string(from: kontodatum))])
     }
 
+    /// Der Monat, ab dem ein monatlicher Posten aus dem Assistenten gilt. Mit
+    /// Kontostand rechnet das Programm ab dessen Datum, was davor fällig war,
+    /// steckt schon darin. Sonst zählte etwa die Miete vom 2. doppelt, wenn
+    /// jemand erst am 25. einrichtet (2026-12-27). Nie vor dem heutigen Monat.
+    private func startmonat(tag: Int, heuteMonat: String) -> String {
+        guard !kontostand.trimmingCharacters(in: .whitespaces).isEmpty else { return heuteMonat }
+        return max(Monat.ersterMonat(tag: tag, ab: Datumsformat.iso.string(from: kontodatum)),
+                   heuteMonat)
+    }
+
     private func einnahmenAuftraege(heuteMonat: String) -> Result<[Auftrag], DbFehler> {
         var raus: [Auftrag] = []
         for zeile in einnahmen {
@@ -142,7 +152,8 @@ final class Einrichtungsdaten {
             guard let tag = Int(zeile.tag.isEmpty ? "1" : zeile.tag), (1...31).contains(tag) else {
                 return .failure(DbFehler(text: "Der Tag bei \(name) muss zwischen 1 und 31 liegen."))
             }
-            raus.append(.posten(name: name, betragCent: abs(cent), tag: tag, giltAb: heuteMonat,
+            raus.append(.posten(name: name, betragCent: abs(cent), tag: tag,
+                                giltAb: startmonat(tag: tag, heuteMonat: heuteMonat),
                                 kategorie: "Gehalt", intervall: 1, schonVorhanden: 0, gruppe: nil))
         }
         return .success(raus)
@@ -164,7 +175,8 @@ final class Einrichtungsdaten {
             guard let tag = Int(zeile.tag.isEmpty ? "1" : zeile.tag), (1...31).contains(tag) else {
                 return .failure(DbFehler(text: "Der Tag bei \(name) muss zwischen 1 und 31 liegen."))
             }
-            raus.append(.posten(name: name, betragCent: -abs(cent), tag: tag, giltAb: heuteMonat,
+            raus.append(.posten(name: name, betragCent: -abs(cent), tag: tag,
+                                giltAb: startmonat(tag: tag, heuteMonat: heuteMonat),
                                 kategorie: zeile.kategorie, intervall: 1, schonVorhanden: 0,
                                 gruppe: zeile.gruppe.isEmpty ? nil : zeile.gruppe))
         }

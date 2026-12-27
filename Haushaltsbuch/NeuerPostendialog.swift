@@ -37,6 +37,9 @@ struct NeuerPostendialog: View {
     @State private var vorhandenText = "0"
     @State private var keinTopf = false
     @State private var hinweis: String?
+    /// Ein Monat in der Vergangenheit, nach dem schon einmal gefragt wurde.
+    /// Wer dann noch einmal Anlegen drückt, meint ihn so.
+    @State private var vergangenGefragt: String?
     /// Der letzte selbst gesetzte Vorschlag, damit nur er nachzieht.
     @State private var vorschlag: String
 
@@ -200,6 +203,18 @@ struct NeuerPostendialog: View {
         }
         guard Monat.gueltig(abMonat) else {
             hinweis = "Den Monat bitte als JJJJ-MM eintragen."
+            return
+        }
+        // Ein vertipptes Jahr fiel sonst nicht auf: 2026-01 statt 2027-01
+        // buchte das Gehalt sofort im laufenden Monat (2026-12-27). Nur bei
+        // monatlichen Posten, ein vergangener Fälligkeitsmonat ist bei den
+        // seltenen richtig, er legt den Zyklus fest.
+        let monat = abMonat.trimmingCharacters(in: .whitespaces)
+        if !selten, monat < speicher.heuteMonat, vergangenGefragt != monat {
+            vergangenGefragt = monat
+            hinweis = "\(monat) liegt in der Vergangenheit. Frühere Monate trägt das Programm "
+                + "nicht nach, gebucht wird dann schon in diesem Monat. Meintest du "
+                + "\(Monat.plus(monat, 12))? Sonst noch einmal Anlegen drücken."
             return
         }
         guard let kategorie = speicher.kategorie(nach: kategorieName) else {
