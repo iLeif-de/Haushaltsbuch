@@ -29,11 +29,17 @@ struct Uebersichtsansicht: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             monatszeile
-            grosseZahl
-            freiVerfuegbar
-            balken
-            karten
-            if let bild = speicher.bild, bild.ausserplanCent != 0 {
+            // Vor dem Beginn des Budgets gibt es nur den Kontostand, siehe
+            // Kern.budgetAb (2026-12-27)
+            if let bild = speicher.bild, bild.vorBudget {
+                vorBudget(bild)
+            } else {
+                grosseZahl
+                freiVerfuegbar
+                balken
+                karten
+            }
+            if let bild = speicher.bild, !bild.vorBudget, bild.ausserplanCent != 0 {
                 Text(ausserplanSatz(bild.ausserplanCent))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -259,6 +265,29 @@ struct Uebersichtsansicht: View {
         let vorhanden = auswahl != nil && (gewaehlteBuchung != nil || gewaehlteEinlage != nil)
         if !vorhanden, let erste = speicher.buchungen.first {
             auswahl = erste.zeilenSchluessel
+        }
+    }
+
+    /// Ein Monat vor dem Budget: nur der Kontostand. Was hier gebucht wird,
+    /// mindert ihn, belastet aber kein Budget.
+    private func vorBudget(_ bild: Monatsbild) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let stand = speicher.kontostandCent {
+                Text(Geld.euro(stand))
+                    .font(.system(size: 40, weight: .semibold))
+                    .monospacedDigit()
+                Text("Kontostand").font(.callout).foregroundStyle(.secondary)
+            } else {
+                Text("Kein Startsaldo gesetzt, deshalb kein Kontostand.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            if let hinweis = bild.budgetHinweis {
+                Text(hinweis + " Was bis dahin noch abgeht, mindert nur den Kontostand.")
+                    .font(.callout)
+            }
+            if let deckung = bild.deckung {
+                Text(deckung).font(.caption).foregroundStyle(.red)
+            }
         }
     }
 

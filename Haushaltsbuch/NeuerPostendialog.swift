@@ -12,12 +12,12 @@ struct NeuerPostendialog: View {
     let fertig: () -> Void
 
     private enum Feld: Hashable {
-        case name, betrag, einnahme, tag, wiederkehr, abMonat, kategorie, gruppe,
+        case name, betrag, einnahme, wiederkehr, datum, kategorie, gruppe,
              gruppenmenue, vorhanden, keinTopf
     }
 
     private var kette: [Feld] {
-        var glieder: [Feld] = [.name, .betrag, .einnahme, .tag, .wiederkehr, .abMonat,
+        var glieder: [Feld] = [.name, .betrag, .einnahme, .wiederkehr, .datum,
                                .kategorie, .gruppe, .gruppenmenue]
         if selten { glieder += [.vorhanden, .keinTopf] }
         return glieder
@@ -29,16 +29,17 @@ struct NeuerPostendialog: View {
     @State private var name = ""
     @State private var betragText = ""
     @State private var einnahme = false
-    @State private var tagText = "1"
     @State private var intervall = 1
-    @State private var abMonat: String
+    /// Die erste Buchung als Datum, etwa 5.1.2027. Ihr Tag ist der Tag im Monat
+    /// für alle weiteren. Früher Tag und Monat als JJJJ-MM getrennt (2026-12-27).
+    @State private var datumText: String
     @State private var kategorieName = ""
     @State private var gruppentext = ""
     @State private var vorhandenText = "0"
     @State private var keinTopf = false
     @State private var hinweis: String?
-    /// Ein Monat in der Vergangenheit, nach dem schon einmal gefragt wurde.
-    /// Wer dann noch einmal Anlegen drückt, meint ihn so.
+    /// Ein Datum in der Vergangenheit, nach dem schon einmal gefragt wurde.
+    /// Wer dann noch einmal Anlegen drückt, meint es so.
     @State private var vergangenGefragt: String?
     /// Der letzte selbst gesetzte Vorschlag, damit nur er nachzieht.
     @State private var vorschlag: String
@@ -46,8 +47,9 @@ struct NeuerPostendialog: View {
     init(speicher: Speicher, fertig: @escaping () -> Void) {
         self.speicher = speicher
         self.fertig = fertig
-        _abMonat = State(initialValue: speicher.heuteMonat)
-        _vorschlag = State(initialValue: speicher.heuteMonat)
+        let erster = Einrichtungsdaten.ersterDes(Monat.plus(speicher.heuteMonat, 1))
+        _datumText = State(initialValue: erster)
+        _vorschlag = State(initialValue: erster)
     }
 
     private var selten: Bool { intervall > 1 }
@@ -72,12 +74,6 @@ struct NeuerPostendialog: View {
                     }
                 }
                 GridRow {
-                    Text("Tag im Monat")
-                    TextField("1 bis 31", text: $tagText)
-                        .frame(width: 70)
-                        .focused($fokus, equals: .tag)
-                }
-                GridRow {
                     Text("Wiederkehr")
                     Auswahlknopf(wert: wiederkehrName, namen: wiederkehr.map(\.name),
                                  fokus: $fokus, marke: .wiederkehr, offenes: $offenes) { name in
@@ -89,10 +85,10 @@ struct NeuerPostendialog: View {
                     .frame(width: 160)
                 }
                 GridRow {
-                    Text(selten ? "Fälligkeitsmonat" : "Gilt ab Monat")
-                    TextField("JJJJ-MM", text: $abMonat)
-                        .frame(width: 100)
-                        .focused($fokus, equals: .abMonat)
+                    Text(selten ? "Nächste Fälligkeit am" : "Erste Buchung am")
+                    TextField("etwa 5.1.2027", text: $datumText)
+                        .frame(width: 110)
+                        .focused($fokus, equals: .datum)
                 }
                 GridRow {
                     Text("Kategorie")
@@ -119,7 +115,7 @@ struct NeuerPostendialog: View {
 
             if selten {
                 Text("Vorgeschlagen ist ein volles Intervall ab heute, als wäre gerade gezahlt "
-                     + "worden. Weißt du den echten Monat der nächsten Zahlung, trag ihn ein. "
+                     + "worden. Weißt du das echte Datum der nächsten Zahlung, trag es ein. "
                      + "Nur den aktuellen Monat nicht, sonst wird die volle Summe sofort "
                      + "abgebucht.")
                     .font(.caption)
@@ -178,11 +174,9 @@ struct NeuerPostendialog: View {
     /// Beim Wechsel der Wiederkehr den Monatsvorschlag nachziehen, aber nur,
     /// solange er unangetastet ist.
     private func intervallGewechselt(_ neu: Int) {
-        let neuer = neu > 1
-            ? Monat.plus(speicher.heuteMonat, neu)
-            : speicher.heuteMonat
-        if abMonat.trimmingCharacters(in: .whitespaces) == vorschlag {
-            abMonat = neuer
+        let neuer = Einrichtungsdaten.ersterDes(Monat.plus(speicher.heuteMonat, neu > 1 ? neu : 1))
+        if datumText.trimmingCharacters(in: .whitespaces) == vorschlag {
+            datumText = neuer
         }
         vorschlag = neuer
     }
@@ -197,24 +191,23 @@ struct NeuerPostendialog: View {
             hinweis = "Der Betrag fehlt oder ist nicht zu lesen."
             return
         }
-        guard let tag = Int(tagText.trimmingCharacters(in: .whitespaces)), 1...31 ~= tag else {
-            hinweis = "Der Tag liegt nicht zwischen 1 und 31."
+        guard let datum = Datumsformat.ausDeutsch(datumText) else {
+            hinweis = "Das Datum bitte als Tag.Monat.Jahr eintragen, etwa 5.1.2027."
             return
         }
-        guard Monat.gueltig(abMonat) else {
-            hinweis = "Den Monat bitte als JJJJ-MM eintragen."
-            return
-        }
+        let tag = Int(datum.suffix(2)) ?? 1
+        let monat = String(datum.prefix(7))
         // Ein vertipptes Jahr fiel sonst nicht auf: 2026-01 statt 2027-01
         // buchte das Gehalt sofort im laufenden Monat (2026-12-27). Nur bei
         // monatlichen Posten, ein vergangener Fälligkeitsmonat ist bei den
         // seltenen richtig, er legt den Zyklus fest.
-        let monat = abMonat.trimmingCharacters(in: .whitespaces)
-        if !selten, monat < speicher.heuteMonat, vergangenGefragt != monat {
-            vergangenGefragt = monat
-            hinweis = "\(monat) liegt in der Vergangenheit. Frühere Monate trägt das Programm "
-                + "nicht nach, gebucht wird dann schon in diesem Monat. Meintest du "
-                + "\(Monat.plus(monat, 12))? Sonst noch einmal Anlegen drücken."
+        let heute = Datumsformat.iso.string(from: Date())
+        if !selten, datum < heute, vergangenGefragt != datum {
+            vergangenGefragt = datum
+            let spaeter = Datumsformat.kurz("\(Monat.plus(monat, 12))-\(datum.suffix(2))")
+            hinweis = "\(Datumsformat.kurz(datum)) liegt in der Vergangenheit. Frühere Monate "
+                + "trägt das Programm nicht nach, gebucht wird dann schon in diesem Monat. "
+                + "Meintest du \(spaeter)? Sonst noch einmal Anlegen drücken."
             return
         }
         guard let kategorie = speicher.kategorie(nach: kategorieName) else {
@@ -227,7 +220,7 @@ struct NeuerPostendialog: View {
             getippt: gruppentext, angezeigt: "", gespeichert: nil, vorhanden: speicher.gruppen)
 
         if speicher.postenAnlegen(name: sauberName, betragCent: betrag, tag: tag,
-                                  giltAb: abMonat.trimmingCharacters(in: .whitespaces),
+                                  giltAb: monat,
                                   kategorieId: kategorie.id, intervall: intervall,
                                   zuruecklegen: !keinTopf, schonVorhanden: vorhanden,
                                   gruppe: gruppe) {

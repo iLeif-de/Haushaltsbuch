@@ -526,6 +526,11 @@ final class Speicher {
     }
 
     @discardableResult
+    func budgetAbSetzen(_ monat: String?) -> Bool {
+        arbeiten { kern in try kern.budgetAbSetzen(monat) }
+    }
+
+    @discardableResult
     func einstellungSetzen(_ schluessel: String, _ wert: String) -> Bool {
         arbeiten { kern in try kern.einstellungSetzen(schluessel, wert) }
     }
@@ -606,6 +611,8 @@ final class Speicher {
                 switch auftrag {
                 case .startsaldo(let cent, let datum):
                     try kern.startsaldoSetzen(betragCent: cent, datum: datum)
+                case .budgetAb(let monat):
+                    try kern.budgetAbSetzen(monat)
                 case .posten(let name, let betrag, let tag, let giltAb, let kategorie,
                              let intervall, let vorhanden, let gruppe):
                     try kern.regelAnlegen(name: name, betrag: betrag, tag: tag, giltAb: giltAb,

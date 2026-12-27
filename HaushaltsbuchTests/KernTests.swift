@@ -335,31 +335,6 @@ final class KernTests: XCTestCase {
         XCTAssertFalse(h2.alleBuchungen().contains { $0.art == "korrektur" })
     }
 
-    /// Wer erst am 25. einrichtet, hat Miete und Gehalt dieses Monats schon im
-    /// Kontostand. Monatliche Posten aus dem Assistenten beginnen deshalb erst
-    /// dann, wenn ihr Tag nicht vor dem Datum des Kontostands liegt; der Tag
-    /// selbst zählt mit, wie beim Startsaldo (2026-12-27).
-    func testErsterMonatAbKontostand() throws {
-        XCTAssertEqual(Monat.ersterMonat(tag: 2, ab: "2026-12-25"), "2027-01")
-        XCTAssertEqual(Monat.ersterMonat(tag: 25, ab: "2026-12-25"), "2026-12")
-        XCTAssertEqual(Monat.ersterMonat(tag: 30, ab: "2026-12-25"), "2026-12")
-        // Der Stand vom Vormonatsende, wie vorgeschlagen: alles ab dem nächsten Monat
-        XCTAssertEqual(Monat.ersterMonat(tag: 1, ab: "2026-11-30"), "2026-12")
-        XCTAssertEqual(Monat.ersterMonat(tag: 30, ab: "2026-11-30"), "2026-11")
-        // Tag 31 im Februar heißt der letzte Tag, er liegt nicht vor dem 28.
-        XCTAssertEqual(Monat.ersterMonat(tag: 31, ab: "2027-02-28"), "2027-02")
-        XCTAssertEqual(Monat.ersterMonat(tag: 27, ab: "2027-02-28"), "2027-03")
-
-        // Im Dezember gebucht wird danach nur, was ab dem 25. fällig ist
-        let h = try frisch("2026-12-27")
-        try h.posten("Miete", -99000, 2, Monat.ersterMonat(tag: 2, ab: "2026-12-25"), "Miete")
-        try h.posten("Strom", -2900, 30, Monat.ersterMonat(tag: 30, ab: "2026-12-25"), "Energie")
-        try h.fortschreiben("2026-12")
-        try h.fortschreiben("2027-01")
-        XCTAssertEqual(h.buchungen("2026-12").map(\.betragCent), [-2900])
-        XCTAssertEqual(h.buchungen("2027-01").map(\.betragCent).sorted(), [-99000, -2900])
-    }
-
     /// Ein Monat ist JJJJ-MM mit Ziffern und einem Monat von 01 bis 12.
     func testMonatGueltig() {
         XCTAssertTrue(Monat.gueltig("2027-01"))
@@ -369,6 +344,66 @@ final class KernTests: XCTestCase {
         XCTAssertFalse(Monat.gueltig("12.2026"))
         XCTAssertFalse(Monat.gueltig("2026-1x"))
         XCTAssertFalse(Monat.gueltig("2026-1"))
+    }
+
+    /// Vor dem Beginn des Budgets gibt es nur den Kontostand. Was dort noch
+    /// abgeht, mindert ihn, belastet aber kein Budget, und Töpfe sparen erst ab
+    /// dem ersten Monat mit Budget (2026-12-27).
+    func testBudgetAb() throws {
+        let h = try frisch("2026-12-27")
+        try h.startsaldoSetzen(betragCent: 340303, datum: "2026-12-25")
+        try h.budgetAbSetzen("2027-01")
+        try h.posten("Gehalt", 300000, 1, "2027-01", "Gehalt")
+        try h.posten("Miete", -95000, 1, "2027-01", "Miete")
+        // Eine Altlast, die noch im Dezember abgeht
+        try h.posten("Strom", -8500, 30, "2026-12", "Energie")
+        try h.posten("GEZ", -5508, 15, "2027-01", "Sonstiges", intervall: 3)
+        try h.topf("Urlaub", rate: 5000)
+
+        let dezember = try h.bild("2026-12")
+        XCTAssertTrue(dezember.vorBudget)
+        XCTAssertEqual(dezember.verfuegbarCent, 0)
+        XCTAssertNil(dezember.warnung)
+        XCTAssertEqual(dezember.budgetHinweis, "Das Budget beginnt im Januar 2027.")
+        XCTAssertEqual(h.topfraten("2026-12"), 0)
+        XCTAssertEqual(h.kontostand(), 340303)
+
+        // Am 31. ist der Strom abgegangen, nur vom Kontostand
+        let silvester = h.mitHeute("2026-12-31")
+        try silvester.fortschreiben("2026-12")
+        for b in silvester.buchungen("2026-12") where b.status == "geplant" {
+            try silvester.bestaetigen(b.id)
+        }
+        XCTAssertEqual(silvester.kontostand(), 340303 - 8500)
+        XCTAssertTrue(silvester.uebersicht("2026-12").vorBudget)
+
+        // Ab Januar das volle Budget, mit den Raten der Töpfe
+        let januar = try h.mitHeute("2027-01-02").bild("2027-01")
+        XCTAssertFalse(januar.vorBudget)
+        XCTAssertEqual(januar.einnahmenCent, 300000)
+        // Die GEZ im Januar geht ohne Rücklage ab, also vom Startsaldo. Ab
+        // Januar spart der Topf auf April hin, ein Drittel im Monat.
+        XCTAssertEqual(h.mitHeute("2027-01-02").topfraten("2027-01"), 1836 + 5000)
+        XCTAssertEqual(h.toepfe("2027-01").map(\.zeile.startMonat), ["2027-01", "2027-01"])
+
+        // Ohne Budget ab gilt das Budget wieder in jedem Monat
+        try h.budgetAbSetzen(nil)
+        XCTAssertNil(h.budgetAb)
+        XCTAssertFalse(h.uebersicht("2026-12").vorBudget)
+    }
+
+    func testDatumAusDeutsch() {
+        XCTAssertEqual(Datumsformat.ausDeutsch("5.1.2027"), "2027-01-05")
+        XCTAssertEqual(Datumsformat.ausDeutsch(" 05.01.2027 "), "2027-01-05")
+        XCTAssertEqual(Datumsformat.ausDeutsch("29.12.26"), "2026-12-29")
+        XCTAssertEqual(Datumsformat.ausDeutsch("2027-01-05"), "2027-01-05")
+        XCTAssertEqual(Datumsformat.ausDeutsch("29.2.2028"), "2028-02-29")
+        XCTAssertNil(Datumsformat.ausDeutsch("29.2.2027"))
+        XCTAssertNil(Datumsformat.ausDeutsch("31.4.2027"))
+        XCTAssertNil(Datumsformat.ausDeutsch("1.13.2027"))
+        XCTAssertNil(Datumsformat.ausDeutsch("5.1."))
+        XCTAssertNil(Datumsformat.ausDeutsch("2027-01"))
+        XCTAssertEqual(Datumsformat.kurz("2027-01-05"), "5.1.2027")
     }
 
     // MARK: - Warnung

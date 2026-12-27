@@ -37,6 +37,11 @@ struct MonatsbudgetAbfragen: AppIntent {
         var satz = "Diesen Monat bleiben \(Geld.euro(bild.verfuegbarCent))."
         if let frei = kern.freiVerfuegbar() { satz += " Frei verfügbar sind \(Geld.euro(frei))." }
         if let warnung = bild.warnung { satz += " " + warnung }
+        // Vor dem Budget gibt es nur den Kontostand (2026-12-27)
+        if let hinweis = bild.budgetHinweis {
+            satz = hinweis
+            if let konto = kern.kontostand() { satz += " Der Kontostand ist \(Geld.euro(konto))." }
+        }
         return .result(value: stand, dialog: "\(satz)")
     }
 }
@@ -86,7 +91,7 @@ struct Monatsstand: TransientAppEntity {
         ausserplan = e(bild.ausserplanCent)
         budgetProzent = Int((bild.ausgabenAnteil * 100).rounded())
         monatProzent = Int((bild.monatAnteil * 100).rounded())
-        warnung = bild.warnung
+        warnung = bild.warnung ?? bild.budgetHinweis
     }
 }
 
@@ -370,6 +375,7 @@ enum Kurzbefehle {
     @MainActor
     static func bleibtSatz(_ speicher: Speicher) -> String {
         guard let bild = speicher.kern?.uebersicht(speicher.heuteMonat) else { return "" }
+        if let hinweis = bild.budgetHinweis { return hinweis }
         return "Diesen Monat bleiben \(Geld.euro(bild.verfuegbarCent))."
     }
 }

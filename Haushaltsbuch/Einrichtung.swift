@@ -203,9 +203,9 @@ struct Einrichtungsansicht: View {
             }
         case 3:
             for zeile in daten.periodisch.indices {
-                raus.insert(.feld(zeile, 3))
-                raus.insert(.feld(zeile, 5))
-                raus.insert(.feld(zeile, 7))
+                raus.insert(.feld(zeile, 2))
+                raus.insert(.feld(zeile, 4))
+                raus.insert(.feld(zeile, 6))
             }
             let versatz = daten.periodisch.count
             for zeile in daten.toepfe.indices {
@@ -221,13 +221,15 @@ struct Einrichtungsansicht: View {
     private func zeileHinzufuegen(_ nummer: Int) {
         switch schritt {
         case 1:
-            daten.einnahmen.append(Einrichtungsdaten.Einnahme())
+            daten.einnahmen.append(Einrichtungsdaten.Einnahme(
+                erstmals: Einrichtungsdaten.ersterDes(speicher.heuteMonat)))
         case 2:
-            daten.fixposten.append(Einrichtungsdaten.Fixposten(aktiv: true))
+            daten.fixposten.append(Einrichtungsdaten.Fixposten(
+                aktiv: true, erstmals: Einrichtungsdaten.ersterDes(speicher.heuteMonat)))
         case 3:
             if nummer == 0 {
                 daten.periodisch.append(Einrichtungsdaten.Periodisch(
-                    faelligkeit: Monat.plus(speicher.heuteMonat, 12)))
+                    faelligAm: Einrichtungsdaten.ersterDes(Monat.plus(speicher.heuteMonat, 12))))
             } else {
                 daten.toepfe.append(Einrichtungsdaten.EigenerTopf())
             }
@@ -242,7 +244,7 @@ struct Einrichtungsansicht: View {
         case 0: return [2]
         case 1: return daten.einnahmen.map { _ in 3 }
         case 2: return daten.fixposten.map { _ in 7 }
-        default: return daten.periodisch.map { _ in 10 } + daten.toepfe.map { _ in 9 }
+        default: return daten.periodisch.map { _ in 8 } + daten.toepfe.map { _ in 9 }
         }
     }
 
@@ -276,10 +278,9 @@ struct Einrichtungsansicht: View {
                     .focusable()
                     .focused($fokus, equals: .feld(0, 1))
             }
-            Hilfetext("Richtest du erst später im Monat ein, nimm den Stand von heute. Ab dem "
-                      + "Datum des Kontostands rechnet das Programm: Einnahmen und Ausgaben, deren "
-                      + "Tag in diesem Monat davor liegt, stecken schon im Kontostand und werden "
-                      + "erst ab dem nächsten Monat gebucht.")
+            Hilfetext("Richtest du erst später im Monat ein, nimm den Stand von heute. Das "
+                      + "Budget beginnt dann mit deiner ersten Einnahme im nächsten Schritt, bis "
+                      + "dahin zeigt das Programm nur den Kontostand.")
             Hilfetext("Den Wert kannst du später in den Einstellungen jederzeit korrigieren. "
                       + "Stimmt er nicht ganz, etwa weil noch Geld auf einem anderen Konto liegt, "
                       + "gleichst du das mit einer Buchung aus.")
@@ -289,8 +290,12 @@ struct Einrichtungsansicht: View {
     private var schrittEinnahmen: some View {
         VStack(alignment: .leading, spacing: 16) {
             Hilfetext("Hier trägst du Einnahmen ein, die **jeden Monat** kommen, meist das "
-                      + "Gehalt. Das Programm bucht sie ab dem Datum des Kontostands an dem "
-                      + "angegebenen Tag automatisch.")
+                      + "Gehalt. Unter **Erstmals am** steht das Datum der ersten, etwa 1.1.2027. "
+                      + "Danach bucht das Programm sie an diesem Tag jeden Monat.")
+            Hilfetext("Mit der **ersten Einnahme beginnt das Budget**. Kommt das Gehalt am "
+                      + "Monatsende und ist es für den nächsten Monat da, trag den Ersten des "
+                      + "nächsten Monats ein. Was davor noch abgeht, etwa Kartenzahlungen aus "
+                      + "dem laufenden Monat, mindert nur den Kontostand.")
             VStack(spacing: 8) {
                 ForEach(Array(daten.einnahmen.enumerated()), id: \.element.id) { i, _ in
                     Eintragskasten {
@@ -300,7 +305,7 @@ struct Einrichtungsansicht: View {
                         TextField("Betrag in Euro", text: $daten.einnahmen[i].betrag)
                             .frame(width: 140)
                             .focused($fokus, equals: .feld(i, 1))
-                        TextField("Tag im Monat", text: $daten.einnahmen[i].tag)
+                        TextField("Erstmals am", text: $daten.einnahmen[i].erstmals)
                             .frame(width: 110)
                             .focused($fokus, equals: .feld(i, 2))
                     }
@@ -319,7 +324,8 @@ struct Einrichtungsansicht: View {
         VStack(alignment: .leading, spacing: 16) {
             Hilfetext("Hier kommen nur Ausgaben hin, die **jeden Monat** abgebucht werden, etwa "
                       + "Miete, Strom oder Handy. Hake an, was bei dir anfällt, und trag Betrag "
-                      + "und Tag der Abbuchung ein.")
+                      + "und das Datum der ersten Abbuchung ein, etwa 2.1.2027. Danach bucht das "
+                      + "Programm an diesem Tag jeden Monat.")
             Hilfetext("Die **Gruppe** fasst für die Auswertung zusammen, am besten nach "
                       + "Lebensbereich, etwa Wohnen oder Auto. Sie ist schon vorgeschlagen, du "
                       + "kannst sie ändern oder leeren.")
@@ -345,8 +351,8 @@ struct Einrichtungsansicht: View {
                             TextField("Betrag in Euro", text: $daten.fixposten[i].betrag)
                                 .frame(width: 120)
                                 .focused($fokus, equals: .feld(i, 2))
-                            TextField("Tag", text: $daten.fixposten[i].tag)
-                                .frame(width: 60)
+                            TextField("Erstmals am", text: $daten.fixposten[i].erstmals)
+                                .frame(width: 100)
                                 .focused($fokus, equals: .feld(i, 3))
                             Auswahlknopf(wert: eintrag.kategorie.isEmpty ? "Kategorie"
                                              : eintrag.kategorie,
@@ -376,8 +382,8 @@ struct Einrichtungsansicht: View {
             Text("Periodische Ausgaben").font(.headline)
             Hilfetext("Ausgaben, die regelmäßig, aber **nicht jeden Monat** fällig sind, sondern "
                       + "vierteljährlich, halbjährlich oder jährlich, etwa Kfz Versicherung oder "
-                      + "Kfz Steuer. Trag den **vollen Betrag** ein und den Monat, in dem er "
-                      + "**das nächste Mal** abgebucht wird.")
+                      + "Kfz Steuer. Trag den **vollen Betrag** ein und das Datum, an dem er "
+                      + "**das nächste Mal** abgebucht wird, etwa 15.3.2027.")
             Hilfetext("Als **Gruppe** trägst du den Lebensbereich ein, bei der Kfz Versicherung "
                       + "und der Kfz Steuer also Auto. Versicherungen und Steuern haben bewusst "
                       + "keine Vorgabe, sie gehören je nach Posten in ganz verschiedene Bereiche.")
@@ -417,38 +423,36 @@ struct Einrichtungsansicht: View {
             TextField("Betrag in Euro", text: $daten.periodisch[i].betrag)
                 .frame(width: 120)
                 .focused($fokus, equals: .feld(i, 1))
-            TextField("Tag", text: $daten.periodisch[i].tag)
-                .frame(width: 60)
-                .focused($fokus, equals: .feld(i, 2))
             Auswahlknopf(wert: intervallName(eintrag.intervall),
                          namen: intervalle.map(\.name), fokus: $fokus,
-                         marke: .feld(i, 3), offenes: $offenes) { name in
+                         marke: .feld(i, 2), offenes: $offenes) { name in
                 guard let zahl = intervalle.first(where: { $0.name == name })?.zahl else { return }
-                let alterVorschlag = Monat.plus(speicher.heuteMonat,
-                                                daten.periodisch[i].intervall)
+                let alterVorschlag = Einrichtungsdaten.ersterDes(
+                    Monat.plus(speicher.heuteMonat, daten.periodisch[i].intervall))
                 daten.periodisch[i].intervall = zahl
                 // Nur nachziehen, solange die Vorgabe unangetastet ist
-                if daten.periodisch[i].faelligkeit == alterVorschlag {
-                    daten.periodisch[i].faelligkeit = Monat.plus(speicher.heuteMonat, zahl)
+                if daten.periodisch[i].faelligAm == alterVorschlag {
+                    daten.periodisch[i].faelligAm = Einrichtungsdaten.ersterDes(
+                        Monat.plus(speicher.heuteMonat, zahl))
                 }
             }
             .frame(width: 150)
-            TextField("Fällig JJJJ-MM", text: $daten.periodisch[i].faelligkeit)
-                .frame(width: 130)
-                .focused($fokus, equals: .feld(i, 4))
+            TextField("Fällig am", text: $daten.periodisch[i].faelligAm)
+                .frame(width: 110)
+                .focused($fokus, equals: .feld(i, 3))
             Auswahlknopf(wert: eintrag.kategorie.isEmpty ? "Kategorie" : eintrag.kategorie,
                          namen: kategorienamen, fokus: $fokus,
-                         marke: .feld(i, 5), offenes: $offenes) {
+                         marke: .feld(i, 4), offenes: $offenes) {
                 daten.periodisch[i].kategorie = $0
             }
             .frame(width: 150)
             Gruppenzeile(text: $daten.periodisch[i].gruppe, vorhanden: gruppen, fokus: $fokus,
-                         feldMarke: .feld(i, 6), knopfMarke: .feld(i, 7),
+                         feldMarke: .feld(i, 5), knopfMarke: .feld(i, 6),
                          offenes: $offenes)
                 .frame(width: 160)
             TextField("Schon zurückgelegt", text: $daten.periodisch[i].vorhanden)
                 .frame(width: 140)
-                .focused($fokus, equals: .feld(i, 8))
+                .focused($fokus, equals: .feld(i, 7))
         }
     }
 

@@ -44,17 +44,6 @@ enum Monat {
         return (1...12).contains(mon)
     }
 
-    /// Der erste Monat, in dem ein monatlicher Posten mit diesem Tag gebucht
-    /// wird, wenn ab `datum` (JJJJ-MM-TT) gerechnet wird. Liegt sein Tag im
-    /// Monat von `datum` davor, steckt die Zahlung schon im Kontostand, und er
-    /// beginnt erst im nächsten Monat. Der Tag selbst zählt mit, wie beim
-    /// Startsaldo (2026-12-27).
-    static func ersterMonat(tag: Int, ab datum: String) -> String {
-        let monat = String(datum.prefix(7))
-        guard let ab = Int(datum.suffix(2)) else { return monat }
-        return min(tag, tage(monat)) >= ab ? monat : plus(monat, 1)
-    }
-
     static func tage(_ monat: String) -> Int {
         guard let erster = Datumsformat.iso.date(from: monat + "-01"),
               let spanne = Calendar(identifier: .gregorian).range(of: .day, in: .month, for: erster)
@@ -145,6 +134,17 @@ struct Monatsbild {
     let ausgabenAnteil: Double
     let warnung: String?
     let deckung: String?
+    /// Gesetzt, wenn der Monat vor dem Beginn des Budgets liegt: der erste
+    /// Monat mit Budget, JJJJ-MM. Dann gibt es nur den Kontostand, keine große
+    /// Zahl, keine Warnung und keine Raten (2026-12-27).
+    var budgetAb: String? = nil
+
+    var vorBudget: Bool { budgetAb != nil }
+
+    /// Der Satz für die Monate vor dem Budget, etwa für Was bleibt.
+    var budgetHinweis: String? {
+        budgetAb.map { "Das Budget beginnt im \(Datumsformat.monatsname($0))." }
+    }
 }
 
 // MARK: - Der Kern
@@ -159,6 +159,31 @@ struct Kern {
     }
 
     private var heuteMonat: String { Monat.von(heute) }
+
+    // MARK: Beginn des Budgets
+
+    /// Der erste Monat mit Budget, JJJJ-MM, oder nil, wenn es keinen gibt, dann
+    /// gilt das Budget in jedem Monat. Gesetzt bei der Einrichtung aus der
+    /// ersten Einnahme. Davor gibt es nur den Kontostand: Was in diesen Monaten
+    /// gebucht wird, geht vom Startsaldo ab, nicht von einem Budget, und Töpfe
+    /// sparen erst ab hier (2026-12-27).
+    var budgetAb: String? {
+        guard let wert = einstellung("budget_ab"), Monat.gueltig(wert) else { return nil }
+        return wert
+    }
+
+    /// Der Monat, in dem ein neuer Topf zu sparen beginnt: heute, aber nie vor
+    /// dem Beginn des Budgets.
+    var ersterSparmonat: String { max(heuteMonat, budgetAb ?? heuteMonat) }
+
+    func budgetAbSetzen(_ monat: String?) throws {
+        if let monat {
+            guard Monat.gueltig(monat) else { throw DbFehler(text: "Den Monat bitte als JJJJ-MM eintragen.") }
+            try einstellungSetzen("budget_ab", monat.trimmingCharacters(in: .whitespaces))
+        } else {
+            try db.schreiben("DELETE FROM einstellungen WHERE schluessel='budget_ab'")
+        }
+    }
 
     // MARK: Töpfe
 
@@ -215,7 +240,8 @@ struct Kern {
                 """, [.zahl(topf.id), .text(topf.startMonat), .text(monat)])
             let monate = topf.pausiert ? 0 : max(0, Monat.zwischen(topf.startMonat, monat) + 1)
             let stand = topf.startstandCent + topf.rateCent * monate + bewegt + eingelegt
-            var rate = topf.pausiert ? 0 : topf.rateCent
+            // Vor seinem ersten Monat spart ein Topf nicht, etwa vor dem Budget
+            var rate = topf.pausiert || monat < topf.startMonat ? 0 : topf.rateCent
             if ziel != 0, stand >= ziel { rate = 0 }
             return (gedeckelt(stand, ziel), rate)
         }
@@ -400,6 +426,12 @@ struct Kern {
     /// fortgeschrieben, diese App legt keine Abschläge an, siehe mac/README.md.
     func uebersicht(_ monat: String? = nil) -> Monatsbild {
         let monat = monat ?? heuteMonat
+        if let ab = budgetAb, monat < ab {
+            return Monatsbild(monat: monat, einnahmenCent: 0, fixCent: 0, fixOffenCent: 0,
+                              ratenCent: 0, variabelCent: 0, ausserplanCent: 0,
+                              verfuegbarCent: 0, monatAnteil: monatAnteil(monat),
+                              ausgabenAnteil: 0, warnung: nil, deckung: deckung(), budgetAb: ab)
+        }
         let zeile = (try? db.zeilen("""
             SELECT
               COALESCE(SUM(CASE WHEN betrag_cent>0 AND ausserplanmaessig=0 THEN betrag_cent END),0) AS einnahmen,

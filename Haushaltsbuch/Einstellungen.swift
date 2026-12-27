@@ -12,7 +12,7 @@ struct Einstellungenansicht: View {
     let lenkung: Fokuslenkung
 
     private enum Feld: Hashable {
-        case liste, neueKategorie, betrag, datum, setzen, autoBestaetigen,
+        case liste, neueKategorie, betrag, datum, setzen, budgetAb, budgetSetzen, autoBestaetigen,
              finder, sichern, zeitraum, von, bis, konto, exportieren, exportZeigen
     }
 
@@ -33,6 +33,7 @@ struct Einstellungenansicht: View {
     @State private var loeschfrage: Kategorie?
     @State private var startsaldoText = ""
     @State private var startsaldoDatum = Date()
+    @State private var budgetAbText = ""
     @State private var hinweis: String?
     @State private var sicherungsmeldung: Rueckmeldung?
     @State private var exportmeldung: Rueckmeldung?
@@ -252,7 +253,34 @@ struct Einstellungenansicht: View {
                  + "mit. Er ist keine Buchung und ändert das Monatsbudget nicht.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            // Der erste Monat mit Budget, siehe Kern.budgetAb (2026-12-27)
+            Fliesslayout {
+                Text("Budget ab")
+                TextField("JJJJ-MM", text: $budgetAbText)
+                    .frame(width: 90)
+                    .focused($fokus, equals: .budgetAb)
+                    .onSubmit { budgetAbSetzen() }
+                Button("Setzen") { budgetAbSetzen() }
+                    .focusable()
+                    .focused($fokus, equals: .budgetSetzen)
+            }
+            Text("Vor diesem Monat gibt es kein Budget, nur den Kontostand. Was dort noch "
+                 + "abgeht, etwa Kartenzahlungen vor der ersten Einnahme, mindert nur den "
+                 + "Kontostand, und Rücklagen beginnen erst mit diesem Monat. Leer heißt: "
+                 + "Budget in jedem Monat.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
+    }
+
+    private func budgetAbSetzen() {
+        let text = budgetAbText.trimmingCharacters(in: .whitespaces)
+        if !text.isEmpty, !Monat.gueltig(text) {
+            hinweis = "Den Monat bitte als JJJJ-MM eintragen."
+            return
+        }
+        hinweis = nil
+        speicher.budgetAbSetzen(text.isEmpty ? nil : text)
     }
 
     private func startsaldoFuellen() {
@@ -262,6 +290,7 @@ struct Einstellungenansicht: View {
         if let datum = speicher.startsaldoDatum, let d = Datumsformat.iso.date(from: datum) {
             startsaldoDatum = d
         }
+        if budgetAbText.isEmpty { budgetAbText = speicher.kern?.budgetAb ?? "" }
     }
 
     private func startsaldoSetzen() {
@@ -423,7 +452,7 @@ struct Einstellungenansicht: View {
     /// sehen sind.
     private var kette: [Feld] {
         var glieder: [Feld] = [.liste, .neueKategorie, .betrag, .datum, .setzen,
-                               .autoBestaetigen, .sichern, .finder, .zeitraum]
+                               .budgetAb, .budgetSetzen, .autoBestaetigen, .sichern, .finder, .zeitraum]
         if nurZeitraum { glieder += [.von, .bis] }
         glieder += [.konto, .exportieren]
         if exportmeldung?.datei != nil { glieder.append(.exportZeigen) }
@@ -456,6 +485,7 @@ struct Einstellungenansicht: View {
             switch fokus {
             case .neueKategorie: imDialog = .neu
             case .setzen: startsaldoSetzen()
+            case .budgetSetzen: budgetAbSetzen()
             case .autoBestaetigen: autoBestaetigen.wrappedValue.toggle()
             case .sichern: sichern()
             case .finder:

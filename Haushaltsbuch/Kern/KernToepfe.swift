@@ -10,7 +10,7 @@ extension Kern {
     @discardableResult
     func topfAnlegen(name: String, rate: Int?, ziel: Int?, zielMonat: String?,
                      schonVorhanden: Int = 0, kategorieId: Int64?, gruppe: String?) throws -> Int64 {
-        let start = Monat.von(heute)
+        let start = ersterSparmonat
         var echteRate = rate
         if echteRate == nil {
             guard let ziel, let zielMonat else {

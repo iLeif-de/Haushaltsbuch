@@ -402,6 +402,11 @@ enum Eingang {
         var satz = "Diesen Monat bleiben \(Geld.euro(bild.verfuegbarCent))."
         let frei = kern.freiVerfuegbar()
         if let frei { satz += " Frei verfügbar sind \(Geld.euro(frei))." }
+        // Vor dem Budget gibt es nur den Kontostand (2026-12-27)
+        if let hinweis = bild.budgetHinweis {
+            satz = hinweis
+            if let konto = kern.kontostand() { satz += " Der Kontostand ist \(Geld.euro(konto))." }
+        }
         if let warnung = bild.warnung { satz += " " + warnung }
         var stand: [String: Any] = [
             "monat": monat,
@@ -413,6 +418,7 @@ enum Eingang {
         if let frei { stand["frei_verfuegbar"] = euro(frei) }
         if let konto = kern.kontostand() { stand["kontostand"] = euro(konto) }
         if let warnung = bild.warnung { stand["warnung"] = warnung }
+        if let ab = bild.budgetAb { stand["budget_ab"] = ab }
 
         // Die Favoriten extra, die ganze Liste ist für eine Auswahl auf dem
         // iPhone zu lang

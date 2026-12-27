@@ -54,6 +54,36 @@ enum Datumsformat {
         String(iso.string(from: datum).prefix(7))
     }
 
+    /// Ein Datum, wie man es hierzulande schreibt, als JJJJ-MM-TT: 5.1.2027,
+    /// 05.01.2027, 5.1.27 oder schon 2027-01-05. Nil, wenn es den Tag nicht gibt.
+    /// Für das Startdatum der Posten statt Tag und Monat getrennt (2026-12-27).
+    static func ausDeutsch(_ text: String) -> String? {
+        let sauber = text.trimmingCharacters(in: .whitespaces)
+        var tag = 0, monat = 0, jahr = 0
+        let punkte = sauber.split(separator: ".", omittingEmptySubsequences: false)
+        let striche = sauber.split(separator: "-", omittingEmptySubsequences: false)
+        if punkte.count == 3, let t = Int(punkte[0]), let m = Int(punkte[1]), let j = Int(punkte[2]),
+           punkte.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isASCII) }) {
+            tag = t; monat = m; jahr = punkte[2].count == 2 ? 2000 + j : j
+        } else if striche.count == 3, striche[0].count == 4, let j = Int(striche[0]),
+                  let m = Int(striche[1]), let t = Int(striche[2]) {
+            tag = t; monat = m; jahr = j
+        } else {
+            return nil
+        }
+        guard (1000...9999).contains(jahr), (1...12).contains(monat) else { return nil }
+        let monatText = String(format: "%04d-%02d", jahr, monat)
+        guard (1...Monat.tage(monatText)).contains(tag) else { return nil }
+        return String(format: "%@-%02d", monatText, tag)
+    }
+
+    /// JJJJ-MM-TT als 5.1.2027, ohne führende Nullen, so wie man es tippt.
+    static func kurz(_ isoDatum: String) -> String {
+        let teile = isoDatum.split(separator: "-")
+        guard teile.count == 3, let t = Int(teile[2]), let m = Int(teile[1]) else { return isoDatum }
+        return "\(t).\(m).\(teile[0])"
+    }
+
     /// "2026-09-04" wird zu "04.09.2026". Von Hand gesetzt und nicht über einen
     /// Formatierer, der lässt die führende Null am Tag weg, datum_zeigen in
     /// ui/hilfen.py füllt sie auf (2026-09-24).

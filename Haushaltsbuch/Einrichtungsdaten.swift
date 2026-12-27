@@ -35,6 +35,8 @@ let schrittNamen = ["Kontostand", "Monatliche Einnahmen", "Monatliche Ausgaben",
 /// Was am Ende geschrieben wird.
 enum Auftrag {
     case startsaldo(cent: Int, datum: String)
+    /// Der erste Monat mit Budget, der Monat der ersten Einnahme.
+    case budgetAb(monat: String)
     case posten(name: String, betragCent: Int, tag: Int, giltAb: String, kategorie: String,
                 intervall: Int, schonVorhanden: Int, gruppe: String?)
     case topf(name: String, rate: Int?, ziel: Int?, zielMonat: String?, schonVorhanden: Int,
@@ -47,7 +49,9 @@ final class Einrichtungsdaten {
         let id = UUID()
         var name = ""
         var betrag = ""
-        var tag = "1"
+        /// Die erste Buchung als Datum, etwa 1.1.2027. Ihr Tag ist der Tag im
+        /// Monat für alle weiteren (2026-12-27).
+        var erstmals = ""
     }
 
     struct Fixposten: Identifiable {
@@ -55,7 +59,7 @@ final class Einrichtungsdaten {
         var aktiv = false
         var name = ""
         var betrag = ""
-        var tag = "1"
+        var erstmals = ""
         var kategorie = ""
         var gruppe = ""
     }
@@ -64,9 +68,9 @@ final class Einrichtungsdaten {
         let id = UUID()
         var name = ""
         var betrag = ""
-        var tag = "1"
         var intervall = 12
-        var faelligkeit = ""
+        /// Die nächste Fälligkeit als Datum, etwa 15.3.2027.
+        var faelligAm = ""
         var kategorie = ""
         var gruppe = ""
         var vorhanden = "0"
@@ -92,17 +96,20 @@ final class Einrichtungsdaten {
     /// Die Aufträge je Schritt, damit Zurück sie wieder verwirft.
     var plaene: [Int: [Auftrag]] = [:]
 
+    /// Der Vorschlag für eine erste Buchung, der Erste des Monats als Datum.
+    static func ersterDes(_ monat: String) -> String { Datumsformat.kurz(monat + "-01") }
+
     init(vorhandeneKategorien: Set<String>, heuteMonat: String, vormonatEnde: String) {
-        einnahmen = [Einnahme(name: "Gehalt")]
+        einnahmen = [Einnahme(name: "Gehalt", erstmals: Self.ersterDes(heuteMonat))]
         // Eine Kategorie, die es in dieser Datenbank nicht gibt, bleibt leer
         // statt als unwählbarer Wert im Feld zu stehen.
         fixposten = kandidatenFix.map { kandidat in
-            Fixposten(name: kandidat.name,
+            Fixposten(name: kandidat.name, erstmals: Self.ersterDes(heuteMonat),
                       kategorie: vorhandeneKategorien.contains(kandidat.kategorie)
                           ? kandidat.kategorie : "",
                       gruppe: kandidat.gruppe)
         }
-        periodisch = [Periodisch(faelligkeit: Monat.plus(heuteMonat, 12))]
+        periodisch = [Periodisch(faelligAm: Self.ersterDes(Monat.plus(heuteMonat, 12)))]
         toepfe = []
         kontodatum = Datumsformat.iso.date(from: vormonatEnde) ?? Date()
     }
@@ -129,14 +136,12 @@ final class Einrichtungsdaten {
                                      datum: Datumsformat.iso.string(from: kontodatum))])
     }
 
-    /// Der Monat, ab dem ein monatlicher Posten aus dem Assistenten gilt. Mit
-    /// Kontostand rechnet das Programm ab dessen Datum, was davor fällig war,
-    /// steckt schon darin. Sonst zählte etwa die Miete vom 2. doppelt, wenn
-    /// jemand erst am 25. einrichtet (2026-12-27). Nie vor dem heutigen Monat.
-    private func startmonat(tag: Int, heuteMonat: String) -> String {
-        guard !kontostand.trimmingCharacters(in: .whitespaces).isEmpty else { return heuteMonat }
-        return max(Monat.ersterMonat(tag: tag, ab: Datumsformat.iso.string(from: kontodatum)),
-                   heuteMonat)
+    /// Tag und Monat aus einem Datum wie 1.1.2027, oder ein Satz, was fehlt.
+    private func ersteBuchung(_ text: String, bei name: String) -> Result<(tag: Int, monat: String), DbFehler> {
+        guard let iso = Datumsformat.ausDeutsch(text) else {
+            return .failure(DbFehler(text: "Das Datum bei \(name) bitte als Tag.Monat.Jahr eintragen, etwa 1.1.2027."))
+        }
+        return .success((Int(iso.suffix(2)) ?? 1, String(iso.prefix(7))))
     }
 
     private func einnahmenAuftraege(heuteMonat: String) -> Result<[Auftrag], DbFehler> {
@@ -149,13 +154,23 @@ final class Einrichtungsdaten {
             guard let cent = Geld.cent(aus: zeile.betrag) else {
                 return .failure(DbFehler(text: "Der Betrag bei \(name) ist nicht zu lesen."))
             }
-            guard let tag = Int(zeile.tag.isEmpty ? "1" : zeile.tag), (1...31).contains(tag) else {
-                return .failure(DbFehler(text: "Der Tag bei \(name) muss zwischen 1 und 31 liegen."))
+            let erste: (tag: Int, monat: String)
+            switch ersteBuchung(zeile.erstmals, bei: name) {
+            case .success(let wert): erste = wert
+            case .failure(let fehler): return .failure(fehler)
             }
-            raus.append(.posten(name: name, betragCent: abs(cent), tag: tag,
-                                giltAb: startmonat(tag: tag, heuteMonat: heuteMonat),
+            raus.append(.posten(name: name, betragCent: abs(cent), tag: erste.tag,
+                                giltAb: erste.monat,
                                 kategorie: "Gehalt", intervall: 1, schonVorhanden: 0, gruppe: nil))
         }
+        // Das Budget beginnt mit dem Monat der ersten Einnahme. Davor gibt es
+        // nur den Kontostand, und was dort noch abgeht, mindert ihn (2026-12-27).
+        // Vorn, damit Töpfe aus den späteren Schritten erst ab dann sparen.
+        let ersterMonat = raus.compactMap { auftrag -> String? in
+            if case .posten(_, _, _, let giltAb, _, _, _, _) = auftrag { return giltAb }
+            return nil
+        }.min()
+        if let ersterMonat { raus.insert(.budgetAb(monat: ersterMonat), at: 0) }
         return .success(raus)
     }
 
@@ -172,11 +187,13 @@ final class Einrichtungsdaten {
             guard let cent = Geld.cent(aus: zeile.betrag) else {
                 return .failure(DbFehler(text: "Der Betrag bei \(name) ist nicht zu lesen."))
             }
-            guard let tag = Int(zeile.tag.isEmpty ? "1" : zeile.tag), (1...31).contains(tag) else {
-                return .failure(DbFehler(text: "Der Tag bei \(name) muss zwischen 1 und 31 liegen."))
+            let erste: (tag: Int, monat: String)
+            switch ersteBuchung(zeile.erstmals, bei: name) {
+            case .success(let wert): erste = wert
+            case .failure(let fehler): return .failure(fehler)
             }
-            raus.append(.posten(name: name, betragCent: -abs(cent), tag: tag,
-                                giltAb: startmonat(tag: tag, heuteMonat: heuteMonat),
+            raus.append(.posten(name: name, betragCent: -abs(cent), tag: erste.tag,
+                                giltAb: erste.monat,
                                 kategorie: zeile.kategorie, intervall: 1, schonVorhanden: 0,
                                 gruppe: zeile.gruppe.isEmpty ? nil : zeile.gruppe))
         }
@@ -193,12 +210,13 @@ final class Einrichtungsdaten {
             guard !zeile.kategorie.isEmpty else {
                 return .failure(DbFehler(text: "Bitte eine Kategorie für \(name) wählen."))
             }
-            let faellig = zeile.faelligkeit.trimmingCharacters(in: .whitespaces)
-            guard Monat.gueltig(faellig) else {
-                return .failure(DbFehler(text: "Den Fälligkeitsmonat bei \(name) bitte als JJJJ-MM eintragen."))
+            let erste: (tag: Int, monat: String)
+            switch ersteBuchung(zeile.faelligAm, bei: name) {
+            case .success(let wert): erste = wert
+            case .failure(let fehler): return .failure(fehler)
             }
-            guard let cent = Geld.cent(aus: zeile.betrag),
-                  let tag = Int(zeile.tag.isEmpty ? "1" : zeile.tag) else {
+            let faellig = erste.monat, tag = erste.tag
+            guard let cent = Geld.cent(aus: zeile.betrag) else {
                 return .failure(DbFehler(text: "Die Angaben bei \(name) sind nicht zu lesen."))
             }
             let vorhanden = abs(Geld.cent(aus: zeile.vorhanden) ?? 0)

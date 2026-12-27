@@ -165,7 +165,9 @@ wenn sich etwas geändert hat, damit iCloud nicht bei jedem Blättern neu lädt.
   `favoriten`, den höchstens acht Kacheln, und mit `toepfe`
 - **stand.json** mit `monat`, `bleibt`, `frei_verfuegbar`, `kontostand`,
   `budget_ausgegeben_prozent`, `monat_vorbei_prozent`, `warnung` und `satz`,
-  dem fertigen Satz zum Vorlesen
+  dem fertigen Satz zum Vorlesen. Liegt der Monat vor dem Beginn des Budgets,
+  steht dazu `budget_ab` (JJJJ-MM), und `satz` nennt statt Bleibt den Beginn
+  des Budgets und den Kontostand
 
 ## Die Ordner in iCloud Drive
 

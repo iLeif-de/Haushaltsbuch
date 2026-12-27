@@ -270,9 +270,10 @@ extension Kern {
         }
         if intervall > 1, betrag < 0, zuruecklegen {
             let ziel = -betrag
-            let faellig = naechsteFaelligkeit(giltAb: giltAb, intervall: intervall,
-                                              abMonat: Monat.von(heute))
-            let monate = max(1, Monat.zwischen(Monat.von(heute), faellig))
+            // Gespart wird ab heute, aber nie vor dem Beginn des Budgets
+            let start = ersterSparmonat
+            let faellig = naechsteFaelligkeit(giltAb: giltAb, intervall: intervall, abMonat: start)
+            let monate = max(1, Monat.zwischen(start, faellig))
             let rate = max(0, abgerundet(ziel - schonVorhanden + monate - 1, monate))
             // Der Topf übernimmt die Kategorie des Postens zur Einordnung
             try db.schreiben("""
@@ -282,7 +283,7 @@ extension Kern {
                       kategorieId.map { Wert.zahl($0) } ?? .leer,
                       gruppe.map { Wert.text($0) } ?? .leer,
                       .zahl(Int64(ziel)), .zahl(Int64(rate)), .zahl(Int64(schonVorhanden)),
-                      .text(Monat.von(heute))])
+                      .text(start)])
         }
         return rid
     }
