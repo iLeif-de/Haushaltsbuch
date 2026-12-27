@@ -171,7 +171,7 @@ struct NeuerTopfdialog: View {
                 }
                 GridRow {
                     Text("Oder voll bis")
-                    TextField("JJJJ-MM", text: $zielMonat)
+                    TextField("etwa 7.2027", text: $zielMonat)
                         .frame(width: 100)
                         .focused($fokus, equals: .zielMonat)
                 }
@@ -239,9 +239,10 @@ struct NeuerTopfdialog: View {
             ? nil : Geld.cent(aus: zielText).map { abs($0) }
         let rate = rateText.trimmingCharacters(in: .whitespaces).isEmpty
             ? nil : Geld.cent(aus: rateText).map { abs($0) }
-        let monat = zielMonat.trimmingCharacters(in: .whitespaces)
-        if !monat.isEmpty, !Monat.gueltig(monat) {
-            hinweis = "Den Monat bitte als JJJJ-MM eintragen."
+        let getippt = zielMonat.trimmingCharacters(in: .whitespaces)
+        let monat = getippt.isEmpty ? "" : (Monat.ausDeutsch(getippt) ?? "")
+        if !getippt.isEmpty, monat.isEmpty {
+            hinweis = "Den Monat bitte als Monat.Jahr eintragen, etwa 7.2027."
             return
         }
         let gruppe = Gruppenwahl.gespeichertWert(

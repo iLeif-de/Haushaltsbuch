@@ -46,7 +46,7 @@ struct Postendialog: View {
         _gruppentext = State(initialValue: posten.wirksameGruppe ?? "")
         _betragText = State(initialValue: Geld.euro(abs(posten.betragCent))
             .replacingOccurrences(of: " €", with: ""))
-        _abMonat = State(initialValue: Monat.plus(speicher.heuteMonat, 1))
+        _abMonat = State(initialValue: Monat.kurz(Monat.plus(speicher.heuteMonat, 1)))
         let naechster = speicher.kern?.naechsterTermin(posten)
             ?? "\(posten.giltAb)-\(String(format: "%02d", posten.tagImMonat))"
         _termin = State(initialValue: Datumsformat.iso.date(from: naechster) ?? Date())
@@ -118,7 +118,7 @@ struct Postendialog: View {
                 }
                 GridRow {
                     Text("gilt ab")
-                    TextField("JJJJ-MM", text: $abMonat)
+                    TextField("etwa 7.2027", text: $abMonat)
                         .frame(width: 100)
                         .focused($fokus, equals: .abMonat)
                 }
@@ -178,8 +178,9 @@ struct Postendialog: View {
         }
         let betrag = abs(cent) * vorzeichen
         let betragNeu = betrag != posten.betragCent
-        if betragNeu, !Monat.gueltig(abMonat) {
-            hinweis = "Den Monat bitte als JJJJ-MM eintragen."
+        let abMonatIso = Monat.ausDeutsch(abMonat)
+        if betragNeu, abMonatIso == nil {
+            hinweis = "Den Monat bitte als Monat.Jahr eintragen, etwa 7.2027."
             return
         }
         let gruppe = Gruppenwahl.gespeichertWert(
@@ -213,7 +214,7 @@ struct Postendialog: View {
         if speicher.postenAendern(posten, name: sauberName, kategorieId: kategorie.id,
                                   gruppe: gruppe,
                                   neuerBetrag: betragNeu ? betrag : nil,
-                                  abMonat: abMonat) {
+                                  abMonat: abMonatIso ?? speicher.heuteMonat) {
             fertig()
         } else {
             hinweis = speicher.meldung
@@ -301,7 +302,7 @@ struct Beendendialog: View {
         self.speicher = speicher
         self.posten = posten
         self.fertig = fertig
-        _letzterMonat = State(initialValue: speicher.heuteMonat)
+        _letzterMonat = State(initialValue: Monat.kurz(speicher.heuteMonat))
     }
 
     var body: some View {
@@ -309,7 +310,7 @@ struct Beendendialog: View {
             Text("\(posten.name) beenden").font(.headline)
             HStack {
                 Text("Letzter Monat")
-                TextField("JJJJ-MM", text: $letzterMonat).frame(width: 100)
+                TextField("etwa 7.2027", text: $letzterMonat).frame(width: 100)
             }
             Text("Bis zu diesem Monat bucht der Posten weiter, danach nicht mehr. Was schon "
                  + "gebucht ist, bleibt stehen.")
@@ -331,11 +332,11 @@ struct Beendendialog: View {
     }
 
     private func sichern() {
-        guard Monat.gueltig(letzterMonat) else {
-            hinweis = "Den Monat bitte als JJJJ-MM eintragen."
+        guard let monat = Monat.ausDeutsch(letzterMonat) else {
+            hinweis = "Den Monat bitte als Monat.Jahr eintragen, etwa 7.2027."
             return
         }
-        if speicher.postenBeenden(posten, letzterMonat: letzterMonat) {
+        if speicher.postenBeenden(posten, letzterMonat: monat) {
             fertig()
         } else {
             hinweis = speicher.meldung

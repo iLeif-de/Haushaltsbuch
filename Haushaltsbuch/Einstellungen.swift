@@ -256,7 +256,7 @@ struct Einstellungenansicht: View {
             // Der erste Monat mit Budget, siehe Kern.budgetAb (2026-12-27)
             Fliesslayout {
                 Text("Budget ab")
-                TextField("JJJJ-MM", text: $budgetAbText)
+                TextField("etwa 1.2027", text: $budgetAbText)
                     .frame(width: 90)
                     .focused($fokus, equals: .budgetAb)
                     .onSubmit { budgetAbSetzen() }
@@ -275,12 +275,14 @@ struct Einstellungenansicht: View {
 
     private func budgetAbSetzen() {
         let text = budgetAbText.trimmingCharacters(in: .whitespaces)
-        if !text.isEmpty, !Monat.gueltig(text) {
-            hinweis = "Den Monat bitte als JJJJ-MM eintragen."
+        let monat = Monat.ausDeutsch(text)
+        if !text.isEmpty, monat == nil {
+            hinweis = "Den Monat bitte als Monat.Jahr eintragen, etwa 1.2027."
             return
         }
         hinweis = nil
-        speicher.budgetAbSetzen(text.isEmpty ? nil : text)
+        speicher.budgetAbSetzen(text.isEmpty ? nil : monat)
+        budgetAbText = monat.map(Monat.kurz) ?? ""
     }
 
     private func startsaldoFuellen() {
@@ -290,7 +292,7 @@ struct Einstellungenansicht: View {
         if let datum = speicher.startsaldoDatum, let d = Datumsformat.iso.date(from: datum) {
             startsaldoDatum = d
         }
-        if budgetAbText.isEmpty { budgetAbText = speicher.kern?.budgetAb ?? "" }
+        if budgetAbText.isEmpty { budgetAbText = speicher.kern?.budgetAb.map(Monat.kurz) ?? "" }
     }
 
     private func startsaldoSetzen() {

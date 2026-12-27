@@ -406,6 +406,20 @@ final class KernTests: XCTestCase {
         XCTAssertEqual(Datumsformat.kurz("2027-01-05"), "5.1.2027")
     }
 
+    func testMonatAusDeutsch() {
+        XCTAssertEqual(Monat.ausDeutsch("7.2027"), "2027-07")
+        XCTAssertEqual(Monat.ausDeutsch(" 07.2027 "), "2027-07")
+        XCTAssertEqual(Monat.ausDeutsch("7/2027"), "2027-07")
+        XCTAssertEqual(Monat.ausDeutsch("7.27"), "2027-07")
+        XCTAssertEqual(Monat.ausDeutsch("15.7.2027"), "2027-07")
+        XCTAssertEqual(Monat.ausDeutsch("2027-07"), "2027-07")
+        XCTAssertNil(Monat.ausDeutsch("2027"))
+        XCTAssertNil(Monat.ausDeutsch("13.2027"))
+        XCTAssertNil(Monat.ausDeutsch("7.202"))
+        XCTAssertNil(Monat.ausDeutsch(""))
+        XCTAssertEqual(Monat.kurz("2027-07"), "7.2027")
+    }
+
     // MARK: - Warnung
 
     /// Orange, wenn das Budget schneller weg ist als der Monat, mit einem

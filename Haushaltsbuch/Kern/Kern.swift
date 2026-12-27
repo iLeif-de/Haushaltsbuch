@@ -44,6 +44,28 @@ enum Monat {
         return (1...12).contains(mon)
     }
 
+    /// Ein Monat, wie man ihn hierzulande schreibt, als JJJJ-MM: 7.2027,
+    /// 07.2027, 7/2027, 7.27, ein ganzes Datum wie 1.7.2027 oder schon
+    /// 2027-07. Nil, wenn es kein Monat ist (2026-12-27).
+    static func ausDeutsch(_ text: String) -> String? {
+        let sauber = text.trimmingCharacters(in: .whitespaces)
+        if gueltig(sauber) { return sauber }
+        if let datum = Datumsformat.ausDeutsch(sauber) { return String(datum.prefix(7)) }
+        let teile = sauber.split(separator: sauber.contains("/") ? "/" : ".",
+                                 omittingEmptySubsequences: false)
+        guard teile.count == 2, teile.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+              let m = Int(teile[0]), let j = Int(teile[1]), (1...12).contains(m),
+              teile[1].count == 2 || teile[1].count == 4 else { return nil }
+        return String(format: "%04d-%02d", teile[1].count == 2 ? 2000 + j : j, m)
+    }
+
+    /// JJJJ-MM als 7.2027, so wie man es tippt.
+    static func kurz(_ monat: String) -> String {
+        let teile = monat.split(separator: "-")
+        guard teile.count == 2, let m = Int(teile[1]) else { return monat }
+        return "\(m).\(teile[0])"
+    }
+
     static func tage(_ monat: String) -> Int {
         guard let erster = Datumsformat.iso.date(from: monat + "-01"),
               let spanne = Calendar(identifier: .gregorian).range(of: .day, in: .month, for: erster)

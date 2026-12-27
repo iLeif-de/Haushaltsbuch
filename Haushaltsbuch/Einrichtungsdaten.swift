@@ -234,9 +234,10 @@ final class Einrichtungsdaten {
                 ? nil : Geld.cent(aus: zeile.ziel).map { abs($0) }
             let rate = zeile.rate.trimmingCharacters(in: .whitespaces).isEmpty
                 ? nil : Geld.cent(aus: zeile.rate).map { abs($0) }
-            let zielmonat = zeile.zielmonat.trimmingCharacters(in: .whitespaces)
-            if !zielmonat.isEmpty, !Monat.gueltig(zielmonat) {
-                return .failure(DbFehler(text: "Den Monat bei \(name) bitte als JJJJ-MM eintragen."))
+            let getippt = zeile.zielmonat.trimmingCharacters(in: .whitespaces)
+            let zielmonat = getippt.isEmpty ? "" : (Monat.ausDeutsch(getippt) ?? "?")
+            if zielmonat == "?" {
+                return .failure(DbFehler(text: "Den Monat bei \(name) bitte als Monat.Jahr eintragen, etwa 7.2027."))
             }
             // Dieselbe Bedingung wie in topfAnlegen, hier schon vorab geprüft
             if rate == nil, ziel == nil || zielmonat.isEmpty {

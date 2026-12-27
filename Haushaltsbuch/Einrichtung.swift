@@ -468,7 +468,7 @@ struct Einrichtungsansicht: View {
             TextField("Rate im Monat", text: $daten.toepfe[i].rate)
                 .frame(width: 120)
                 .focused($fokus, equals: .feld(versatz + i, 2))
-            TextField("Voll bis JJJJ-MM", text: $daten.toepfe[i].zielmonat)
+            TextField("Voll bis, etwa 7.2027", text: $daten.toepfe[i].zielmonat)
                 .frame(width: 130)
                 .focused($fokus, equals: .feld(versatz + i, 3))
             TextField("Schon vorhanden", text: $daten.toepfe[i].vorhanden)
